@@ -477,3 +477,41 @@ def test_authorization_header_present():
         auth = mock.last_request.headers.get("Authorization")
         assert auth == "Bearer tskey-auth-static-0001"
     return
+
+
+def test_devices_delete_encodes_the_device_id():
+    """
+        MYT-669: a device id cannot escape its path segment.
+    """
+    client = make_authkey_client()
+    with rm_module.Mocker() as mock:
+        mock.delete(rm_module.ANY, status_code=200, json={})
+        client.devices.delete(device_id="abc/../../tailnet/-/keys/k1")
+        path = mock.request_history[-1].path
+    assert path == "/api/v2/device/abc%2f..%2f..%2ftailnet%2f-%2fkeys%2fk1", path
+    return
+
+
+def test_keys_get_encodes_tailnet_and_key_id():
+    """
+        MYT-669: the tailnet and key id are encoded per segment.
+    """
+    client = make_authkey_client()
+    with rm_module.Mocker() as mock:
+        mock.get(rm_module.ANY, status_code=200, json={"id": "k?1"})
+        client.keys.get(key_id="k?1")
+        path = mock.request_history[-1].path
+        query = mock.request_history[-1].query
+    assert path == "{}/keys/k%3f1".format(TNET).lower(), path
+    assert query == "", query
+    return
+
+
+def test_devices_get_rejects_dot_segment_id():
+    """
+        MYT-669: a ``..`` id would move the request to another route.
+    """
+    client = make_authkey_client()
+    with testbase.raises(SemanticError):
+        client.devices.get(device_id="..")
+    return

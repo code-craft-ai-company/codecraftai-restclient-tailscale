@@ -21,7 +21,9 @@ from ccai.restclient.base.restapigroup import RestApiGroup
 from ccai.restclient.tailscale.aspectstailscale import (
     AspectsTailscale, DEFAULT_TAILSCALE_ASPECTS
 )
-from ccai.restclient.tailscale.apigroups.groupsupport import raise_for_status
+from ccai.restclient.tailscale.apigroups.groupsupport import (
+    path_segment, raise_for_status
+)
 from ccai.restclient.tailscale.model.tailscaledevice import TailscaleDevice
 
 
@@ -46,7 +48,7 @@ class DevicesGroup(RestApiGroup):
             :returns: A list of :class:`TailscaleDevice` models.
         """
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "devices"])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet), "devices"])
         response = client.request(method="GET", leaf=leaf,
                                   params={"fields": "all"}, aspects=aspects)
         raise_for_status(response=response, action="list devices")
@@ -91,7 +93,7 @@ class DevicesGroup(RestApiGroup):
         self._require_device_id(device_id=device_id)
 
         client = self.client
-        leaf = self.build_leaf(parts=["device", device_id])
+        leaf = self.build_leaf(parts=["device", path_segment(value=device_id)])
         response = client.request(method="GET", leaf=leaf,
                                   params={"fields": "all"}, aspects=aspects)
         raise_for_status(response=response, action="get device")
@@ -115,7 +117,7 @@ class DevicesGroup(RestApiGroup):
         self._require_device_id(device_id=device_id)
 
         client = self.client
-        leaf = self.build_leaf(parts=["device", device_id])
+        leaf = self.build_leaf(parts=["device", path_segment(value=device_id)])
         response = client.request(method="DELETE", leaf=leaf, aspects=aspects)
 
         status = response.status_code
@@ -141,7 +143,7 @@ class DevicesGroup(RestApiGroup):
         self._require_device_id(device_id=device_id)
 
         client = self.client
-        leaf = self.build_leaf(parts=["device", device_id, "authorized"])
+        leaf = self.build_leaf(parts=["device", path_segment(value=device_id), "authorized"])
         body: Dict[str, Any] = {"authorized": authorized}
         response = client.request(method="POST", leaf=leaf, json_body=body,
                                   aspects=aspects)
@@ -164,7 +166,7 @@ class DevicesGroup(RestApiGroup):
             raise SemanticError("'tags' must be a list of tag strings.")
 
         client = self.client
-        leaf = self.build_leaf(parts=["device", device_id, "tags"])
+        leaf = self.build_leaf(parts=["device", path_segment(value=device_id), "tags"])
         body: Dict[str, Any] = {"tags": list(tags)}
         response = client.request(method="POST", leaf=leaf, json_body=body,
                                   aspects=aspects)
@@ -185,7 +187,7 @@ class DevicesGroup(RestApiGroup):
         self._require_device_id(device_id=device_id)
 
         client = self.client
-        leaf = self.build_leaf(parts=["device", device_id, "key"])
+        leaf = self.build_leaf(parts=["device", path_segment(value=device_id), "key"])
         body: Dict[str, Any] = {"keyExpiryDisabled": disabled}
         response = client.request(method="POST", leaf=leaf, json_body=body,
                                   aspects=aspects)

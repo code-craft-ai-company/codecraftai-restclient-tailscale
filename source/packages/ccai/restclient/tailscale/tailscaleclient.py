@@ -286,7 +286,7 @@ class TailscaleClient(RestClientBase):
             Resolve the bearer token for outbound calls.
 
             :param aspects: Behaviour-control aspects supplying the OAuth
-                refresh margin.
+                refresh margin and the mint call's timeouts.
             :param force_remint: When ``True``, force an OAuth re-mint.
 
             :returns: The bearer token string.
@@ -307,7 +307,9 @@ class TailscaleClient(RestClientBase):
             self._bearer = mint_bearer(credential=oauth_cred,
                                        host_url=self._host_url,
                                        verify_certificate=self._verify_certificate,
-                                       now=now_ts)
+                                       now=now_ts,
+                                       timeout=(aspects.connection_timeout,
+                                                aspects.inactivity_timeout))
 
         rtnval = self._bearer.token
         return rtnval

@@ -153,3 +153,20 @@ def test_oauth_mint_failure_raises_forbidden():
         with testbase.raises(HttpForbiddenError):
             client.devices.list()
     return
+
+
+def test_oauth_mint_uses_the_aspects_timeouts():
+    """
+        MYT-454: the token mint POST carries the aspects' connect/read
+        timeouts instead of waiting without limit.
+    """
+    client = make_oauth_client()
+    with rm_module.Mocker() as mock:
+        mock.post(TOKEN_URL, json={"access_token": "minted-1",
+                                   "expires_in": 3600})
+        mock.get(DEVICES_URL, json={"devices": []})
+        client.devices.list()
+        mint = [req for req in mock.request_history if req.method == "POST"][0]
+        assert mint.timeout is not None
+        assert mint.timeout[0] is not None
+    return

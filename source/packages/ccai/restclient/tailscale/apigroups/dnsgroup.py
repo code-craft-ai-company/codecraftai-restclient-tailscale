@@ -22,7 +22,7 @@ from ccai.restclient.tailscale.aspectstailscale import (
     AspectsTailscale, DEFAULT_TAILSCALE_ASPECTS
 )
 from ccai.restclient.tailscale.apigroups.groupsupport import (
-    raise_for_status, safe_json
+    path_segment, raise_for_status, safe_json
 )
 
 
@@ -153,7 +153,8 @@ class DnsGroup(RestApiGroup):
             :returns: The decoded JSON object.
         """
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "dns", resource])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet),
+                                      "dns", path_segment(value=resource)])
         response = client.request(method="GET", leaf=leaf, aspects=aspects)
         raise_for_status(response=response, action=action)
 
@@ -173,7 +174,8 @@ class DnsGroup(RestApiGroup):
             :returns: ``None``.
         """
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "dns", resource])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet),
+                                      "dns", path_segment(value=resource)])
         response = client.request(method="POST", leaf=leaf, json_body=body,
                                   aspects=aspects)
         raise_for_status(response=response, action=action)

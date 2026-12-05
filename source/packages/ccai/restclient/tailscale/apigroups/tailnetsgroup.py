@@ -21,7 +21,9 @@ from ccai.restclient.base.restapigroup import RestApiGroup
 from ccai.restclient.tailscale.aspectstailscale import (
     AspectsTailscale, DEFAULT_TAILSCALE_ASPECTS
 )
-from ccai.restclient.tailscale.apigroups.groupsupport import raise_for_status
+from ccai.restclient.tailscale.apigroups.groupsupport import (
+    path_segment, raise_for_status
+)
 from ccai.restclient.tailscale.model.tailscaletailnetsettings import (
     TailscaleTailnetSettings
 )
@@ -45,7 +47,7 @@ class TailnetsGroup(RestApiGroup):
             :returns: A :class:`TailscaleTailnetSettings` model.
         """
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "settings"])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet), "settings"])
         response = client.request(method="GET", leaf=leaf, aspects=aspects)
         raise_for_status(response=response, action="get tailnet settings")
 
@@ -68,7 +70,7 @@ class TailnetsGroup(RestApiGroup):
             raise SemanticError("'settings' must be a dictionary.")
 
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "settings"])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet), "settings"])
         response = client.request(method="PATCH", leaf=leaf, json_body=settings,
                                   aspects=aspects)
         raise_for_status(response=response, action="update tailnet settings")

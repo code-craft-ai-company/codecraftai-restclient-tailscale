@@ -164,3 +164,48 @@ def test_generated_device_module_has_do_not_edit_header():
         "ccai.restclient.tailscale.model.tailscaledevice")
     assert "DO NOT EDIT BY HAND" in module.__doc__
     return
+
+
+def _exec_generated(*, source: str) -> dict:
+    namespace: dict = {}
+    exec(compile(source, "<generated>", "exec"), namespace)
+    return namespace
+
+
+def test_emitter_description_cannot_break_out_of_the_docstring():
+    """
+        MYT-238: spec text containing a triple quote stays docstring text
+        and cannot inject class-body code.
+    """
+    schema = {"type": "object",
+              "description": 'x """; PWNED = 1; """ y',
+              "properties": {"name": {"type": "string"}}}
+    class_name, _, source = emit_schema_module(schema_name="Evil",
+                                               schema=schema)
+    namespace = _exec_generated(source=source)
+    assert not hasattr(namespace[class_name], "PWNED")
+    assert 'PWNED = 1' in namespace[class_name].__doc__
+    return
+
+
+def test_emitter_backslash_and_unusual_property_names_generate_valid_source():
+    """
+        MYT-238: a trailing backslash in a description, a keyword property
+        name and a non-identifier property name still emit valid source, and
+        the model round-trips the wire names.
+    """
+    schema = {"type": "object",
+              "required": ["class"],
+              "properties": {"path": {"type": "string",
+                                      "description": "a windows path like C:\\"},
+                             "class": {"type": "string"},
+                             "x-request-id": {"type": "string"}}}
+    class_name, _, source = emit_schema_module(schema_name="Odd",
+                                               schema=schema)
+    namespace = _exec_generated(source=source)
+    model_cls = namespace[class_name]
+
+    wire = {"class": "c", "path": "C:\\", "x-request-id": "r-1"}
+    instance = model_cls.from_dict(wire)
+    assert instance.to_dict() == wire
+    return
