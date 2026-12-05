@@ -14,9 +14,38 @@ __credits__ = []
 
 from typing import Any, Dict
 
+from urllib.parse import quote
+
 from requests import Response
 
+from ccai.errors.exceptions import SemanticError
+
 from ccai.restclient.tailscale.exceptions import classify_http_status
+
+
+def path_segment(*, value: str) -> str:
+    """
+        Percent-encode a caller-supplied identifier (device id, key id,
+        tailnet, ...) so it stays inside its own path segment: ``/``, ``?``,
+        ``#`` and ``%`` in the value can neither add path segments, start a
+        query string or fragment, nor walk to another route.
+
+        An empty value is returned unchanged so ``build_leaf`` keeps
+        rejecting it with :class:`SemanticError`.
+
+        :param value: The identifier to encode.
+
+        :returns: The percent-encoded segment.
+
+        :raises: :class:`SemanticError` when the value is ``.`` or ``..``,
+            which would move the request to another route.
+    """
+    if value in (".", ".."):
+        err_msg = "Path identifier {!r} does not name a path segment.".format(value)
+        raise SemanticError(err_msg)
+
+    rtnval = quote(value, safe="")
+    return rtnval
 
 
 def raise_for_status(*, response: Response, action: str) -> None:

@@ -14,7 +14,9 @@ __credits__ = []
 
 
 import ast
+import keyword
 import os
+import re
 
 from typing import Any, Dict, List, Tuple
 
@@ -59,7 +61,9 @@ def class_name_for_schema(*, schema_name: str) -> str:
 
         :returns: A ``Tailscale``-prefixed PascalCase class name.
     """
-    cleaned = schema_name.replace("_", " ").replace("-", " ")
+    # Any character that cannot appear in an identifier separates words, so
+    # the class name is always a valid identifier.
+    cleaned = re.sub(r"[^0-9A-Za-z]", " ", schema_name)
     parts = cleaned.split()
     pascal_parts: List[str] = []
     for part in parts:
@@ -102,16 +106,39 @@ def _emit_field_line(*, field_name: str, field_schema: Dict[str, Any],
     desc_arg = ""
     if description is not None:
         flat = " ".join(description.split())
-        safe = flat.replace('"', "'")
+        # Backslashes are escaped so spec text such as 'C:\\' cannot end
+        # the string literal early.
+        safe = flat.replace("\\", "\\\\").replace('"', "'")
         desc_arg = ', description="{}"'.format(safe)
+
+    # A property whose wire name is not a usable identifier (a keyword such
+    # as 'class', or 'x-request-id') is assigned through the class namespace,
+    # so the field keeps its wire name and the module stays valid source.
+    if field_name.isidentifier() is True and keyword.iskeyword(field_name) is False:
+        target = field_name
+    else:
+        target = "locals()[{!r}]".format(field_name)
 
     if required is True:
         rtnval = '    {} = Field({}, required=True{})'.format(
-            field_name, py_type, desc_arg)
+            target, py_type, desc_arg)
         return rtnval
 
     rtnval = '    {} = Field(Optional[{}], required=False, default=None{})'.format(
-        field_name, py_type, desc_arg)
+        target, py_type, desc_arg)
+    return rtnval
+
+
+def _docstring_text(*, text: str) -> str:
+    """
+        Make spec text safe to place inside a triple-quoted docstring.
+
+        :param text: The flattened spec text.
+
+        :returns: The text with backslashes and triple quotes escaped, so it
+            cannot end the docstring and inject class-body code.
+    """
+    rtnval = text.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
     return rtnval
 
 
@@ -172,13 +199,13 @@ def emit_schema_module(*, schema_name: str,
 
     description = schema.get("description")
     doc_summary = "Auto-generated from Tailscale OpenAPI schema '{}'.".format(
-        schema_name)
+        _docstring_text(text=schema_name))
     lines.append('    """')
     lines.append("        {}".format(doc_summary))
     if description is not None:
         flat = " ".join(description.split())
         lines.append("")
-        lines.append("        {}".format(flat))
+        lines.append("        {}".format(_docstring_text(text=flat)))
     lines.append('    """')
 
     properties = schema.get("properties")

@@ -1,6 +1,6 @@
 [project]
 name = "codecraftai-restclient-tailscale"
-version = "1.2.1"
+version = "1.2.2"
 description = "Code Craft AI - Tailscale REST Client"
 readme = "README.rst"
 license = "LicenseRef-CodeCraftAI-Source-Available"

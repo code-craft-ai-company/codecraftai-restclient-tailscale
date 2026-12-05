@@ -21,7 +21,9 @@ from ccai.restclient.base.restapigroup import RestApiGroup
 from ccai.restclient.tailscale.aspectstailscale import (
     AspectsTailscale, DEFAULT_TAILSCALE_ASPECTS
 )
-from ccai.restclient.tailscale.apigroups.groupsupport import raise_for_status
+from ccai.restclient.tailscale.apigroups.groupsupport import (
+    path_segment, raise_for_status
+)
 from ccai.restclient.tailscale.model.tailscalekey import TailscaleKey
 
 
@@ -44,7 +46,7 @@ class KeysGroup(RestApiGroup):
             :returns: A list of :class:`TailscaleKey` models.
         """
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "keys"])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet), "keys"])
         response = client.request(method="GET", leaf=leaf,
                                   params={"all": "true"}, aspects=aspects)
         raise_for_status(response=response, action="list keys")
@@ -89,7 +91,8 @@ class KeysGroup(RestApiGroup):
         self._require_key_id(key_id=key_id)
 
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "keys", key_id])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet),
+                                      "keys", path_segment(value=key_id)])
         response = client.request(method="GET", leaf=leaf, aspects=aspects)
         raise_for_status(response=response, action="get key")
 
@@ -125,7 +128,7 @@ class KeysGroup(RestApiGroup):
                                        tags=tags, ttl_seconds=ttl_seconds)
 
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "keys"])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet), "keys"])
         response = client.request(method="POST", leaf=leaf,
                                   params={"all": "true"}, json_body=body,
                                   aspects=aspects)
@@ -150,7 +153,8 @@ class KeysGroup(RestApiGroup):
         self._require_key_id(key_id=key_id)
 
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "keys", key_id])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet),
+                                      "keys", path_segment(value=key_id)])
         response = client.request(method="DELETE", leaf=leaf, aspects=aspects)
 
         status = response.status_code

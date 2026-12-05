@@ -21,7 +21,9 @@ from ccai.restclient.base.restapigroup import RestApiGroup
 from ccai.restclient.tailscale.aspectstailscale import (
     AspectsTailscale, DEFAULT_TAILSCALE_ASPECTS
 )
-from ccai.restclient.tailscale.apigroups.groupsupport import raise_for_status
+from ccai.restclient.tailscale.apigroups.groupsupport import (
+    path_segment, raise_for_status
+)
 
 
 class AclsGroup(RestApiGroup):
@@ -45,7 +47,7 @@ class AclsGroup(RestApiGroup):
                 be ``None`` when the API omits the header.
         """
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "acl"])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet), "acl"])
         response = client.request(method="GET", leaf=leaf, aspects=aspects)
         raise_for_status(response=response, action="get acl")
 
@@ -80,7 +82,7 @@ class AclsGroup(RestApiGroup):
             headers["If-Match"] = etag
 
         client = self.client
-        leaf = self.build_leaf(parts=["tailnet", client.tailnet, "acl"])
+        leaf = self.build_leaf(parts=["tailnet", path_segment(value=client.tailnet), "acl"])
         response = client.request(method="POST", leaf=leaf, json_body=acl_doc,
                                   headers=headers, aspects=aspects)
         raise_for_status(response=response, action="put acl")

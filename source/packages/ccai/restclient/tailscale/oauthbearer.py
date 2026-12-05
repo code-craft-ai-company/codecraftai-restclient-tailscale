@@ -16,7 +16,7 @@ __credits__ = []
 import os
 import time
 
-from typing import Callable, Optional
+from typing import Callable, Optional, Tuple
 
 from requests import Response, Session
 
@@ -96,7 +96,8 @@ class OAuthBearer:
 def mint_bearer(*, credential: TailscaleOAuthCredential, host_url: str,
                 verify_certificate: bool,
                 session_factory: Optional[Callable[[], Session]] = None,
-                now: Optional[float] = None) -> OAuthBearer:
+                now: Optional[float] = None,
+                timeout: Optional[Tuple[float, float]] = None) -> OAuthBearer:
     """
         Mint a fresh OAuth bearer token using the ``client_credentials``
         flow against the Tailscale OAuth token endpoint.
@@ -108,6 +109,10 @@ def mint_bearer(*, credential: TailscaleOAuthCredential, host_url: str,
             :class:`Session` used for the mint call. Defaults to a fresh
             :class:`Session`.
         :param now: Optional epoch-second override for expiry computation.
+        :param timeout: The ``(connect, read)`` timeout for the mint call,
+            normally ``(aspects.connection_timeout,
+            aspects.inactivity_timeout)``. ``None`` waits without limit and
+            is kept only for compatibility; the client always passes one.
 
         :returns: A populated :class:`OAuthBearer` cache object.
 
@@ -129,7 +134,8 @@ def mint_bearer(*, credential: TailscaleOAuthCredential, host_url: str,
     }
 
     response: Response = mint_session.post(token_url, data=form_payload,
-                                           verify=verify_certificate)
+                                           verify=verify_certificate,
+                                           timeout=timeout)
 
     if response.status_code < 200 or response.status_code >= 300:
         err_msg_lines = ["Failed to mint Tailscale OAuth token."]

@@ -22,7 +22,7 @@ from ccai.restclient.tailscale.aspectstailscale import (
     AspectsTailscale, DEFAULT_TAILSCALE_ASPECTS
 )
 from ccai.restclient.tailscale.apigroups.groupsupport import (
-    raise_for_status, safe_json
+    path_segment, raise_for_status, safe_json
 )
 from ccai.restclient.tailscale.model.tailscalepostureintegration import (
     TailscalePostureIntegration
@@ -48,7 +48,7 @@ class PostureGroup(RestApiGroup):
         """
         client = self.client
         leaf = self.build_leaf(
-            parts=["tailnet", client.tailnet, "posture", "integrations"])
+            parts=["tailnet", path_segment(value=client.tailnet), "posture", "integrations"])
         response = client.request(method="GET", leaf=leaf, aspects=aspects)
         raise_for_status(response=response, action="list posture integrations")
 
@@ -94,7 +94,8 @@ class PostureGroup(RestApiGroup):
             raise SemanticError("'integration_id' must be a non-empty string.")
 
         client = self.client
-        leaf = self.build_leaf(parts=["posture", "integrations", integration_id])
+        leaf = self.build_leaf(parts=["posture", "integrations",
+                                      path_segment(value=integration_id)])
         response = client.request(method="GET", leaf=leaf, aspects=aspects)
         raise_for_status(response=response, action="get posture integration")
 
@@ -112,7 +113,7 @@ class PostureGroup(RestApiGroup):
         """
         client = self.client
         leaf = self.build_leaf(
-            parts=["tailnet", client.tailnet, "devices", "posture",
+            parts=["tailnet", path_segment(value=client.tailnet), "devices", "posture",
                    "integrations", "signing-nodes"])
         response = client.request(method="GET", leaf=leaf, aspects=aspects)
         raise_for_status(response=response, action="list signing nodes")
